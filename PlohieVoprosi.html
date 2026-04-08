@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Тренажёр: Вопросы при беседе с работниками ОПО</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Montserrat:wght@400;500;600;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-silk: #fdfaf5;
+            --blue-accent: #2f92bc;
+            --blue-gradient: linear-gradient(135deg, #378bd4, #3756d4);
+            --blue-border: #3778d4;
+            --text-dark: #2c2c2c;
+            --success: #2e7d32;
+            --success-bg: #e8f5e9;
+            --error: #d32f2f;
+            --error-bg: #ffebee;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--bg-silk);
+            margin: 0;
+            padding: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #matching-wide {
+            background: #ffffff;
+            border: 1px solid var(--blue-border);
+            border-radius: 20px;
+            padding: 16px 20px;
+            width: 100%;
+            max-width: 1100px;
+            min-width: 300px;
+            box-shadow: 0 20px 35px rgba(47, 146, 188, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 8px;
+            border-bottom: 1px solid rgba(47, 146, 188, 0.2);
+            padding-bottom: 8px;
+        }
+
+        h2 {
+            font-family: 'Playfair Display', serif;
+            color: var(--blue-accent);
+            font-size: 22px;
+            margin: 0;
+            letter-spacing: -0.2px;
+        }
+
+        .sub {
+            font-size: 12px;
+            color: #5f6c7a;
+            margin-top: 4px;
+            font-weight: 500;
+        }
+
+        .matching-area {
+            display: grid;
+            grid-template-columns: 1fr 40px 1fr;
+            gap: 6px;
+            position: relative;
+            margin: 6px 0 8px 0;
+            min-height: 460px;
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 10;
+        }
+
+        .item {
+            background: #fff;
+            border: none;
+            box-shadow: 0 0 0 1.5px #e0e4e9;
+            border-radius: 16px;
+            padding: 8px 12px;
+            min-height: 80px;
+            font-size: 13px;
+            font-weight: 500;
+            line-height: 1.35;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            word-break: break-word;
+            position: relative;
+            background-color: white;
+        }
+
+        .item:hover {
+            box-shadow: 0 0 0 2px var(--blue-accent), 0 4px 10px rgba(47, 146, 188, 0.12);
+            background: #f9fcff;
+            transform: translateY(-1px);
+        }
+
+        .item.active {
+            box-shadow: 0 0 0 3px var(--blue-accent);
+            background: var(--blue-accent);
+            color: white;
+            transform: scale(1.01);
+        }
+
+        .item.correct {
+            box-shadow: 0 0 0 3px var(--success) !important;
+            background: var(--success-bg) !important;
+            color: var(--success) !important;
+        }
+
+        .item.wrong {
+            box-shadow: 0 0 0 3px var(--error) !important;
+            background: var(--error-bg) !important;
+            color: var(--error) !important;
+        }
+
+        .anchor {
+            width: 8px;
+            height: 8px;
+            background: #adb7c4;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            transition: background 0.2s;
+            box-shadow: 0 0 0 1px white;
+        }
+
+        .item.correct .anchor,
+        .item.wrong .anchor {
+            background: #ffffffcc;
+        }
+
+        .anchor-right {
+            right: -4px;
+        }
+
+        .anchor-left {
+            left: -4px;
+        }
+
+        #svg-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .path-line {
+            fill: none;
+            stroke: #2f92bc;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            pointer-events: auto;
+            cursor: pointer;
+            stroke-dasharray: 800;
+            stroke-dashoffset: 800;
+            animation: dashAppear 0.5s ease-out forwards;
+            filter: drop-shadow(0 1px 1px rgba(0,0,0,0.05));
+        }
+
+        @keyframes dashAppear {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        .path-line:hover {
+            stroke: #d32f2f;
+            stroke-width: 3.5;
+            filter: drop-shadow(0 0 3px rgba(211,47,47,0.4));
+        }
+
+        .path-correct {
+            stroke: #2e7d32 !important;
+            stroke-width: 3;
+        }
+
+        .path-wrong {
+            stroke: #d32f2f !important;
+            stroke-width: 3;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: var(--blue-gradient);
+            color: white;
+            padding: 8px 24px;
+            border: none;
+            border-radius: 40px;
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 5px 10px rgba(47, 146, 188, 0.2);
+            letter-spacing: 0.5px;
+        }
+
+        .btn-reset {
+            background: linear-gradient(135deg, #5f6c7a, #3a4552);
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.02);
+            box-shadow: 0 8px 18px rgba(47, 146, 188, 0.3);
+        }
+
+        @media (max-width: 720px) {
+            #matching-wide {
+                padding: 12px 14px;
+            }
+            .item {
+                font-size: 11px;
+                padding: 6px 8px;
+                min-height: 70px;
+            }
+            .matching-area {
+                gap: 4px;
+            }
+            .btn {
+                padding: 6px 18px;
+                font-size: 12px;
+            }
+            h2 {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="matching-wide">
+    <header>
+        <h2>💬 Вопросы при беседе с работниками ОПО</h2>
+        <div class="sub">Соедините некорректную фразу (слева) с корректной альтернативой (справа)</div>
+    </header>
+
+    <div class="matching-area" id="area">
+        <svg id="svg-layer"></svg>
+        <div class="column" id="left-col"></div>
+        <div style="width: 20px;"></div>
+        <div class="column" id="right-col"></div>
+    </div>
+
+    <div class="actions">
+        <button class="btn" id="checkBtn">✅ Проверить</button>
+        <button class="btn btn-reset" id="resetBtn">🔄 Повторить</button>
+    </div>
+    <!-- ниже кнопок ничего нет -->
+</div>
+
+<script>
+    const RAW_DATASET = [
+        { id: 1, l: "Почему вы работаете без средств индивидуальной защиты?", r: "Расскажите, что мешает вам регулярно использовать средства индивидуальной защиты на этом участке?" },
+        { id: 2, l: "Вы что, не видите, что оборудование неисправно?", r: "Замечали ли вы какие‑то признаки неисправности у этого оборудования в последнее время? Опишите, что именно вас насторожило." },
+        { id: 3, l: "Сколько раз вам ещё повторять про правила промышленной безопасности?", r: "Какой из пунктов правил промышленной безопасности на нашем участке, на ваш взгляд, самый важный? Почему именно он?" },
+        { id: 4, l: "Почему вы не заполнили журнал осмотра вовремя?", r: "Что могло бы помочь вам не пропускать заполнение журнала осмотра? Может, стоит изменить его формат или место хранения?" },
+        { id: 5, l: "Вы уверены, что правильно выполняете эту операцию? Вы точно знаете инструкцию?", r: "Опишите пошагово, как вы выполняете эту операцию. Что для вас самое важное на каждом этапе с точки зрения безопасности?" }
+    ];
+
+    let connections = [];
+    let selectedCard = null;
+    let resizeObserver = null;
+
+    const leftCol = document.getElementById('left-col');
+    const rightCol = document.getElementById('right-col');
+    const svgLayer = document.getElementById('svg-layer');
+    const checkBtn = document.getElementById('checkBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function clearSelected() {
+        if (selectedCard) {
+            selectedCard.classList.remove('active');
+            selectedCard = null;
+        }
+    }
+
+    function isElementConnected(el) {
+        return connections.some(conn => conn.lDom === el || conn.rDom === el);
+    }
+
+    function removeConnection(conn) {
+        if (conn.lDom) conn.lDom.classList.remove('correct', 'wrong', 'active');
+        if (conn.rDom) conn.rDom.classList.remove('correct', 'wrong', 'active');
+        const index = connections.indexOf(conn);
+        if (index !== -1) connections.splice(index, 1);
+        if (selectedCard && (selectedCard === conn.lDom || selectedCard === conn.rDom)) {
+            clearSelected();
+        }
+        drawLines();
+    }
+
+    function getConnectionByElement(el) {
+        return connections.find(conn => conn.lDom === el || conn.rDom === el);
+    }
+
+    function drawLines() {
+        if (!svgLayer || !document.getElementById('area')) return;
+        svgLayer.innerHTML = '';
+        const areaRect = document.getElementById('area').getBoundingClientRect();
+        if (areaRect.width === 0) return;
+
+        connections.forEach(conn => {
+            const leftDot = conn.lDom?.querySelector('.anchor-right');
+            const rightDot = conn.rDom?.querySelector('.anchor-left');
+            if (!leftDot || !rightDot) return;
+
+            const lRect = leftDot.getBoundingClientRect();
+            const rRect = rightDot.getBoundingClientRect();
+
+            const x1 = lRect.left - areaRect.left + (lRect.width / 2);
+            const y1 = lRect.top - areaRect.top + (lRect.height / 2);
+            const x2 = rRect.left - areaRect.left + (rRect.width / 2);
+            const y2 = rRect.top - areaRect.top + (rRect.height / 2);
+
+            const cp1x = x1 + (x2 - x1) * 0.5;
+            const cp2x = cp1x;
+            const d = `M ${x1} ${y1} C ${cp1x} ${y1}, ${cp2x} ${y2}, ${x2} ${y2}`;
+
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("d", d);
+            path.classList.add('path-line');
+            if (conn.validated === true) {
+                const isCorrect = (conn.idL === conn.idR);
+                path.classList.add(isCorrect ? 'path-correct' : 'path-wrong');
+            }
+
+            path.addEventListener('click', (e) => {
+                e.stopPropagation();
+                removeConnection(conn);
+            });
+            svgLayer.appendChild(path);
+        });
+    }
+
+    function onCardClick(cardElement, side, dataId) {
+        const existingConn = getConnectionByElement(cardElement);
+        if (existingConn) {
+            removeConnection(existingConn);
+            clearSelected();
+            return;
+        }
+
+        if (selectedCard) {
+            const selectedSide = selectedCard.dataset.side;
+            const selectedId = selectedCard.dataset.id;
+
+            if (selectedSide !== side) {
+                if (isElementConnected(selectedCard) || isElementConnected(cardElement)) {
+                    clearSelected();
+                    return;
+                }
+
+                let lDom, rDom, idL, idR;
+                if (selectedSide === 'l') {
+                    lDom = selectedCard;
+                    rDom = cardElement;
+                    idL = selectedId;
+                    idR = dataId;
+                } else {
+                    lDom = cardElement;
+                    rDom = selectedCard;
+                    idL = dataId;
+                    idR = selectedId;
+                }
+
+                const newConn = {
+                    lDom: lDom,
+                    rDom: rDom,
+                    idL: idL,
+                    idR: idR,
+                    validated: false
+                };
+                connections.push(newConn);
+                clearSelected();
+                drawLines();
+            } else {
+                clearSelected();
+                selectedCard = cardElement;
+                selectedCard.classList.add('active');
+            }
+        } else {
+            clearSelected();
+            selectedCard = cardElement;
+            selectedCard.classList.add('active');
+        }
+    }
+
+    function validateAll() {
+        if (connections.length === 0) return;
+
+        connections.forEach(conn => {
+            conn.validated = true;
+            const isOk = (conn.idL === conn.idR);
+            if (isOk) {
+                conn.lDom.classList.remove('wrong', 'correct');
+                conn.rDom.classList.remove('wrong', 'correct');
+                conn.lDom.classList.add('correct');
+                conn.rDom.classList.add('correct');
+            } else {
+                conn.lDom.classList.remove('correct', 'wrong');
+                conn.rDom.classList.remove('correct', 'wrong');
+                conn.lDom.classList.add('wrong');
+                conn.rDom.classList.add('wrong');
+            }
+        });
+        drawLines();
+    }
+
+    function resetGame() {
+        connections.forEach(conn => {
+            if (conn.lDom) conn.lDom.classList.remove('correct', 'wrong', 'active');
+            if (conn.rDom) conn.rDom.classList.remove('correct', 'wrong', 'active');
+        });
+        connections = [];
+        clearSelected();
+
+        const leftData = RAW_DATASET.map(item => ({ id: item.id, text: item.l }));
+        const rightData = RAW_DATASET.map(item => ({ id: item.id, text: item.r }));
+
+        shuffleArray(leftData);
+        shuffleArray(rightData);
+
+        leftCol.innerHTML = '';
+        rightCol.innerHTML = '';
+
+        leftData.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'item';
+            card.innerHTML = `${item.text} <div class="anchor anchor-right"></div>`;
+            card.dataset.id = item.id;
+            card.dataset.side = 'l';
+            card.onclick = () => onCardClick(card, 'l', item.id);
+            leftCol.appendChild(card);
+        });
+
+        rightData.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'item';
+            card.innerHTML = `<div class="anchor anchor-left"></div> ${item.text}`;
+            card.dataset.id = item.id;
+            card.dataset.side = 'r';
+            card.onclick = () => onCardClick(card, 'r', item.id);
+            rightCol.appendChild(card);
+        });
+
+        drawLines();
+    }
+
+    function handleResize() {
+        drawLines();
+    }
+
+    function initGame() {
+        resetGame();
+        window.addEventListener('resize', () => {
+            setTimeout(handleResize, 50);
+        });
+        if (window.ResizeObserver) {
+            resizeObserver = new ResizeObserver(() => drawLines());
+            const areaElem = document.getElementById('area');
+            if (areaElem) resizeObserver.observe(areaElem);
+            if (leftCol) resizeObserver.observe(leftCol);
+            if (rightCol) resizeObserver.observe(rightCol);
+        }
+        const scrollContainer = document.getElementById('matching-wide');
+        if (scrollContainer) {
+            scrollContainer.addEventListener('scroll', () => drawLines());
+        }
+        document.getElementById('area')?.addEventListener('scroll', () => drawLines());
+    }
+
+    checkBtn.addEventListener('click', () => {
+        validateAll();
+    });
+
+    resetBtn.addEventListener('click', () => {
+        resetGame();
+    });
+
+    initGame();
+</script>
+</body>
+</html>
